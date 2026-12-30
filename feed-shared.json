@@ -1,5 +1,6 @@
 {
   "version": 1,
   "updated": "2026-12-30",
-  "items": []
+  "items": [],
+    "challenge": { "startDate": null, "days": 75, "participants": [], "joinOpen": true }
 }
