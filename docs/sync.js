@@ -97,11 +97,13 @@
     if (patched) return;
     patched = true;
     var orig = localStorage.setItem;
-    localStorage.setItem = function (k, v) {
+    var fn = function (k, v) {
       var r = orig.apply(localStorage, arguments);
       try { if (!applying && secByKey(k)) onLocalWrite(k, v); } catch (e) {}
       return r;
     };
+    try { Object.defineProperty(localStorage, "setItem", { value: fn, configurable: true, writable: true }); }
+    catch (e) { localStorage.setItem = fn; }
   }
   function secByKey(k) {
     for (var i = 0; i < SECTIONS.length; i++) if (SECTIONS[i].key === k) return SECTIONS[i];

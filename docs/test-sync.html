@@ -3334,23 +3334,6 @@
   var hb = loadHabits();
   habits = hb.items; hlogs = hb.logs;
   chal = loadChallenge();
-
-  /* ---- مزامنة: إعادة قراءة البيانات من الجهاز بعد ما السحابة تنزّل تعديل ---- */
-  window.__fares = window.__fares || {};
-  window.__fares.reload = function(){
-    try{
-      tasks = loadTasks();
-      var _hb = loadHabits(); habits = _hb.items; hlogs = _hb.logs;
-      chal = loadChallenge();
-      try{
-        var _rf = localStorage.getItem(KEY_FEED);
-        var _o = _rf ? JSON.parse(_rf) : null;
-        if(_o && Array.isArray(_o.items)){ feedAdded = _o.items.map(cleanFeed).filter(Boolean); }
-      }catch(e){}
-      renderAll();
-      if(typeof paintBell === "function") paintBell();
-    }catch(e){}
-  };
   try{ quoteIdx = parseInt(localStorage.getItem(KEY_Q) || "-1", 10); }catch(e){ quoteIdx = -1; }
   quoteIdx = (isNaN(quoteIdx) ? -1 : quoteIdx) + 1;
   if(quoteIdx >= quoteList().length) quoteIdx = 0;
@@ -3425,6 +3408,23 @@
     render: function(){ renderAll(); },
     nextQuote: function(){ nextQuote(); },
     soundOn: soundOn
+  };
+
+  /* ---- مزامنة: إعادة قراءة البيانات من الجهاز بعد ما السحابة تنزّل تعديل ---- */
+  window.__fares = window.__fares || {};
+  window.__fares.reload = function(){
+    try{
+      tasks = loadTasks();
+      var _hb = loadHabits(); habits = _hb.items; hlogs = _hb.logs;
+      chal = loadChallenge();
+      try{
+        var _rf = localStorage.getItem(KEY_FEED);
+        var _o = _rf ? JSON.parse(_rf) : null;
+        if(_o && Array.isArray(_o.items)){ feedAdded = _o.items.map(cleanFeed).filter(Boolean); }
+      }catch(e){}
+      renderAll();
+      if(typeof paintBell === "function") paintBell();
+    }catch(e){}
   };
 
 })();
