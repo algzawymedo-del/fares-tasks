@@ -48,6 +48,7 @@
   var conflict = false;
   var retryTimer = null;
   var booted = false;
+  var joinUntil = 0;
 
   function freshMeta() {
     return {
@@ -261,7 +262,7 @@
     var remoteStr = jstr(remote.data);
     if (localRawStr && jstr(jparse(localRawStr)) === remoteStr) { st.ts = Math.max(st.ts, rts); st.dirty = false; return; }
     if (rts > (st.ts || 0)) {
-      if (localRawStr && Math.abs(rts - st.ts) < 1500) conflict = true;
+      if (localRawStr && nowMs() > joinUntil && Math.abs(rts - st.ts) < 1500) conflict = true;
       applying = true;
       if (remote.data == null) lsDel(s.key); else lsSet(s.key, jstr(remote.data));
       applying = false;
@@ -297,7 +298,7 @@
       } else if (rts > lid) {
         if (jstr(merged[rid]) !== jstr(t)) changed = true;
         merged[rid] = t;
-        if (lid && Math.abs(rts - lid) < 1500) conflict = true;
+        if (lid && nowMs() > joinUntil && Math.abs(rts - lid) < 1500) conflict = true;
       }
     });
 
@@ -437,7 +438,7 @@
     else if (meta.lastError) { color = "#e08a6a"; label = "بينقطع"; }
     else { color = "#c9a24a"; label = "بيوصل"; }
     ui.dot.style.background = color;
-    ui.lbl.textContent = label;
+    ui.lbl.textContent = label + (meta.lastSync ? " · " + fmtTime(meta.lastSync).slice(0, 5) : "");
     ui.chip.title = "المزامنة — آخر مزامنة: " + fmtTime(meta.lastSync);
     if (ui.panel && ui.panel.parentNode) paintPanel();
   }
@@ -585,6 +586,7 @@
       if (raw && !st.ts) st.ts = nowMs();
     });
     saveMeta();
+    joinUntil = nowMs() + 5000;
     connect();
     setTimeout(function () { pull(); }, 400);
     paint();
@@ -618,6 +620,7 @@
     booted = true;
     patchStorage();
     backupOnce(false);
+    joinUntil = nowMs() + 5000;
 
     if (!meta.code) {
       meta.code = newCode();
