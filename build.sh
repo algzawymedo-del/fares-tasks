@@ -38,14 +38,28 @@ else
   echo "WARNING: SIGNING_JSON is empty - APK will be signed with a throwaway debug key"
 fi
 
-"$GRADLE" :app:assembleDebug --no-daemon --stacktrace
+# نسخة release موقّعة (ولو حصلت مشكلة، debug موقّع بنفس المفتاح)
+"$GRADLE" :app:assembleRelease --no-daemon --stacktrace
 
-APK=app/build/outputs/apk/debug/app-debug.apk
+APK=app/build/outputs/apk/release/app-release.apk
+if [ ! -f "$APK" ]; then
+  echo "release apk missing - falling back to debug build"
+  "$GRADLE" :app:assembleDebug --no-daemon --stacktrace
+  APK=app/build/outputs/apk/debug/app-debug.apk
+fi
 ls -la "$APK"
-cp "$APK" fares-tasks-1.7.apk
+cp "$APK" fares-tasks-3.0.apk
 
-gh release delete v1.7.0 -y 2>/dev/null || true
-gh release create v1.7.0 fares-tasks-1.7.apk \
-  --title "فارس لا يهاب التجربة 1.7" \
-  --notes "نسخة 1.7: شاشة البداية بتنتقل لوحدها للمهام بعد ثانية ونص من غير دوس، وصوت الترحيب وصوت «أنت شطبت» بيشتغلوا من غير لمسة. حمّل fares-tasks-1.7.apk وثبّته فوق 1.6 من غير ما تمسح التطبيق."
+gh release delete v3.0.0 -y 2>/dev/null || true
+gh release create v3.0.0 fares-tasks-3.0.apk \
+  --title "فارس لا يهاب التجربة 3.0" \
+  --notes "نسخة 3.0 — المنبه ومواقيت الصلاة والأذكار:
+
+• المنبه: من جوه التطبيق (زرار الساعة فوق) تظبط الوقت وتختار الصوت — رنة الموبايل أو نغمة قوية — والمنبه بيتفتكر بعد ما تقفل التطبيق. في وقته الرنة بتشتغل في لوب والشاشة بتصحى لوحدها حتى لو التطبيق مقفول والموبايل مقفول. الصوت مش بيقف غير لما تدوس وتسجل صوتك ٣ ثواني؛ لو التسجيل ساكت الرنة ترجع تاني. فيه زرار «جرّب المنبه دلوقتي».
+
+• مواقيت الصلاة: الخمس فروض للقاهرة محسوبة جوه التطبيق من غير نت (طريقة الهيئة المصرية العامة للمساحة)، وبيظهر إشعار نظام في وقت كل صلاة والتطبيق مقفول.
+
+• أذكار الصباح والمساء: تنبيه في وقته (بعد الفجر وبعد العصر) بيفتح شاشة الأذكار.
+
+أول مرة هتطلب منك صلاحيات: إشعارات، مايك، ومنبه دقيق — وافق عليهم من زرار «اسمح بالصلاحيات الناقصة» جوه شاشة المنبه. وشيل التطبيق من توفير البطارية عشان المنبه يرن في وقته. نفس مفتاح التوقيع بتاع 2.9 — حمّل fares-tasks-3.0.apk وثبّته فوق القديم من غير ما تمسح التطبيق."
 echo "DONE"
