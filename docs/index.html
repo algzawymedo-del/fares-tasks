@@ -712,7 +712,7 @@
       <p class="sub">مهامي</p>
     </div>
     <div class="hdbtns">
-      <button class="pip-top" id="pipTopBtn" type="button" title="شاشة عائمة فوق أي برنامج (Ctrl+Shift+F)">
+      <button class="pip-top" id="pipTopBtn" type="button" title="ويدجت فوق كل البرامج (Ctrl+Shift+F)">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="4" width="19" height="13" rx="2.5"/><rect x="12" y="11" width="8" height="5.5" rx="1.4" fill="currentColor" stroke="none"/><path d="M8 20.5h8"/></svg>
         الشاشة العائمة
       </button>
@@ -739,9 +739,9 @@
   
 
 <div class="webbar" id="webBar">
-  <button class="wb-btn" id="pipBtn" type="button" title="شاشة صغيرة فوق أي برنامج">
+  <button class="wb-btn" id="pipBtn" type="button" title="ويدجت صغير فوق كل البرامج">
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="4" width="19" height="13" rx="2.5"/><rect x="12" y="11" width="8" height="5.5" rx="1.4" fill="currentColor" stroke="none"/><path d="M8 20.5h8"/></svg>
-    شاشة عائمة
+    ويدجت
   </button>
   <button class="wb-btn" id="notifBtn" type="button" aria-expanded="false" aria-controls="notifPanel" title="تنبيه فوق الشاشة باقتباس كل شوية">
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v2"/><path d="M18 8.5a6 6 0 1 0-12 0c0 5-2 6-2 6h16s-2-1-2-6"/><path d="M10.4 20a2 2 0 0 0 3.2 0"/></svg>
@@ -771,7 +771,7 @@
   <p class="nstat" id="notifStat"></p>
   <button class="ntest" id="notifTest" type="button">جرّب إشعار دلوقتي</button>
 </div>
-<button class="pip-hint" id="pipHint" type="button" hidden>👆 دوس لفتح الشاشة العائمة</button>
+<button class="pip-hint" id="pipHint" type="button" hidden>👆 دوس لفتح الويدجت</button>
 <div class="counters">
     <div class="cnt">
       <div class="n" id="counterNum">0</div>
@@ -3533,116 +3533,182 @@
     catch(e){ return d.getHours() + ":" + ("0" + d.getMinutes()).slice(-2); }
   }
 
-  /* ---------------- الشاشة العائمة ---------------- */
-  var pipWin = null, pipDoc = null, pipTimer = null;
+  /* ---------------- الويدجت: كبسولة فوق كل البرامج ---------------- */
+  var pipWin = null, pipDoc = null, pipTimer = null, pipQuoteTimer = null;
   var qIdx = Math.floor(Math.random() * 12);
   var remindAt = 0, alertUntil = 0, tickCount = 0, lastTaskKey = "";
+  var PIP_SMALL = { w: 300, h: 100 };   /* كبسولة رفيعة */
+  var PIP_BIG   = { w: 344, h: 402 };   /* الكارت المفتوح */
+  var pipOpen = false, pipInside = false, pipHoverLock = 0;
 
-  var PIP_CSS = ""
-    + "*{box-sizing:border-box}"
-    + "html,body{margin:0;padding:0;background:#1E120C;color:#F5E6D3;"
-    + "font-family:'Segoe UI',Tahoma,'Noto Kufi Arabic',system-ui,sans-serif;height:100%;overflow:hidden}"
-    + ".wrap{height:100%;width:100%;max-width:460px;margin:0 auto;display:flex;flex-direction:column;padding:10px 12px;gap:8px;overflow:hidden;"
-    + "background:radial-gradient(120% 70% at 50% 0%,#2A1A12 0%,#1E120C 60%) no-repeat;"
-    + "border:1px solid rgba(201,162,74,.35);border-radius:2px;transition:background .25s}"
-    + ".wrap.flash{background:linear-gradient(180deg,rgba(201,162,74,.42),rgba(201,162,74,.10));border-color:#c9a24a}"
-    + ".hd{display:flex;align-items:center;gap:8px}"
-    + ".brand{font-size:12px;font-weight:800;color:#c9a24a;letter-spacing:.6px}"
-    + ".hd .sp{flex:1}"
-    + ".x{width:24px;height:24px;border-radius:8px;border:1px solid #4A3020;background:#3A2418;color:#B79C82;"
-    + "font-size:13px;line-height:1;cursor:pointer;display:grid;place-items:center;padding:0}"
-    + ".x:hover{color:#F5E6D3;border-color:#c9a24a}"
-    + ".task{background:#3A2418;border:1px solid #4A3020;border-radius:12px;padding:8px 10px}"
-    + ".task .lb{font-size:10px;font-weight:800;color:#B79C82;letter-spacing:.4px;margin-bottom:2px}"
-    + ".task .tt{font-size:13.5px;font-weight:800;line-height:1.45;margin:0;overflow:hidden;"
-    + "display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}"
-    + ".chips{display:flex;gap:5px;flex-wrap:wrap;margin-top:5px}"
-    + ".chip{font-size:9.5px;font-weight:800;border-radius:6px;padding:1px 6px;background:#4A3120;color:#B79C82}"
-    + ".chip.hi{background:rgba(201,162,74,.16);color:#e6c987}"
-    + ".chip.late{background:rgba(224,90,90,.16);color:#ef8b8b}"
-    + ".q{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;text-align:center;"
-    + "border:1px solid rgba(201,162,74,.22);border-radius:12px;padding:8px 10px;"
-    + "background:linear-gradient(160deg,rgba(201,162,74,.10),rgba(201,162,74,.02));overflow:hidden}"
-    + ".q .tx{font-family:'Traditional Arabic','Amiri','Noto Naskh Arabic',serif;font-size:14.5px;line-height:1.75;"
-    + "margin:0;color:#F7EADA;overflow:hidden;display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical}"
-    + ".q .tx.lng{font-size:12.5px;line-height:1.7;-webkit-line-clamp:7}"
-    + ".q .by{margin-top:5px;font-size:10px;color:#B79C82;font-weight:700}"
-    + ".q .by b{color:#e6c987}"
-    + ".ft{display:flex;align-items:center;gap:7px}"
-    + ".btn{flex:1;height:30px;border-radius:9px;border:1px solid rgba(201,162,74,.45);cursor:pointer;"
-    + "background:linear-gradient(180deg,rgba(201,162,74,.2),rgba(201,162,74,.07));color:#e6c987;"
-    + "font-family:inherit;font-size:11.5px;font-weight:800;padding:0 8px}"
-    + ".btn.set{border-color:#c9a24a;color:#2A1608;background:linear-gradient(180deg,#e6c987,#c9a24a)}"
-    + ".clk{font-size:10.5px;color:#B79C82;font-weight:700;min-width:52px;text-align:center}"
-    + ".alert{background:#2E7D5B;color:#EAFBF3;font-size:11px;font-weight:800;border-radius:9px;"
-    + "padding:6px 9px;text-align:center;line-height:1.5;display:none;overflow:hidden;"
-    + "display:none;-webkit-line-clamp:2;-webkit-box-orient:vertical}"
-    + ".alert.on{display:flex;flex:1;align-items:center;justify-content:center;padding:10px;font-size:12.5px}"
-    + ".wrap.alerting .q{display:none}";
+  var PIP_CSS = `
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;height:100%;overflow:hidden;background:#1E120C;color:#F5E6D3;
+  font-family:'Noto Kufi Arabic','Segoe UI',Tahoma,system-ui,sans-serif;-webkit-user-select:none;user-select:none}
+body{background:radial-gradient(120% 80% at 50% 0%,#2A1A12 0%,#1E120C 65%) no-repeat,#1E120C}
+.wd{position:relative;height:100%;width:100%;overflow:hidden;border-radius:18px;
+  background:linear-gradient(165deg,rgba(58,36,24,.97),rgba(28,17,11,.98));
+  border:1px solid rgba(201,162,74,.38);box-shadow:0 10px 26px rgba(0,0,0,.45)}
+
+/* الكبسولة المطوية */
+.cap{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:8px;
+  padding:0 14px;opacity:1;transition:opacity .2s ease;cursor:default}
+.cap .ic{width:18px;height:18px;border-radius:6px;display:grid;place-items:center;flex:0 0 auto;
+  background:rgba(201,162,74,.16);color:#e6c987;font-size:11px;font-weight:900}
+.cap .nm{font-size:12px;font-weight:800;color:#F5E6D3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:.2px}
+.cap .nm.hi{color:#e6c987}
+.cap .cnt{font-size:10px;font-weight:800;color:#e6c987;background:rgba(201,162,74,.14);
+  border:1px solid rgba(201,162,74,.28);border-radius:999px;padding:1px 7px;flex:0 0 auto}
+
+/* الكارت المفتوح */
+.card{position:absolute;inset:0;display:flex;flex-direction:column;gap:7px;padding:9px 11px 10px;
+  opacity:0;visibility:hidden;transition:opacity .2s ease}
+body.open .cap{opacity:0}
+body.open .card{opacity:1;visibility:visible}
+
+.row1{display:flex;align-items:center;gap:6px;flex:0 0 auto}
+.kind{font-size:10px;font-weight:800;padding:2px 9px;border-radius:999px;color:#e6c987;
+  background:rgba(201,162,74,.15);border:1px solid rgba(201,162,74,.32)}
+.row1 .sp{flex:1}
+.mini{width:24px;height:24px;border-radius:8px;border:1px solid rgba(201,162,74,.3);background:rgba(255,255,255,.05);
+  color:#B79C82;font-size:12px;line-height:1;display:grid;place-items:center;padding:0;cursor:pointer;font-family:inherit}
+.mini:hover{color:#F5E6D3;border-color:#c9a24a;background:rgba(201,162,74,.14)}
+
+.ref{font-size:10.5px;font-weight:800;color:#B79C82;text-align:center;flex:0 0 auto;letter-spacing:.2px}
+.qbox{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;
+  padding:2px 2px 0}
+.tx{margin:0;text-align:center;color:#F8EDE0;font-family:'Traditional Arabic','Amiri','Noto Naskh Arabic',serif;
+  font-size:15.5px;line-height:1.95;overflow:hidden;display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical}
+.tx.lng{font-size:13.5px;line-height:1.85;-webkit-line-clamp:8}
+.by{font-size:10px;font-weight:700;color:#B79C82;text-align:center;flex:0 0 auto}
+.by b{color:#e6c987}
+
+.task{flex:0 0 auto;background:rgba(255,255,255,.045);border:1px solid rgba(201,162,74,.16);
+  border-radius:11px;padding:5px 9px;display:flex;align-items:center;gap:7px;overflow:hidden}
+.task .lb{font-size:9px;font-weight:800;color:#B79C82;flex:0 0 auto}
+.task .tt{font-size:11.5px;font-weight:800;color:#F5E6D3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+.ft{display:flex;align-items:center;gap:6px;flex:0 0 auto}
+.btn{flex:1;height:28px;border-radius:9px;border:1px solid rgba(201,162,74,.45);cursor:pointer;font-family:inherit;
+  background:linear-gradient(180deg,rgba(201,162,74,.2),rgba(201,162,74,.07));color:#e6c987;font-size:11px;font-weight:800;padding:0 8px}
+.btn.set{border-color:#c9a24a;color:#2A1608;background:linear-gradient(180deg,#e6c987,#c9a24a)}
+.clk{font-size:10px;color:#B79C82;font-weight:700;min-width:44px;text-align:center}
+
+.alert{flex:0 0 auto;background:#2E7D5B;color:#EAFBF3;font-size:11px;font-weight:800;border-radius:9px;
+  padding:5px 8px;text-align:center;line-height:1.5;display:none}
+.alert.on{display:block}
+`;
 
   function pipMarkup(){
-    return '<div class="wrap" id="wrap">'
-      + '<div class="hd"><span class="brand">فارس</span><span class="sp"></span>'
-      + '<button class="x" id="x" title="اقفل الشاشة العائمة">✕</button></div>'
-      + '<div class="task"><div class="lb">المهمة الجاية</div><p class="tt" id="tt"></p><div class="chips" id="ch"></div></div>'
-      + '<div class="q"><p class="tx" id="tx"></p><div class="by" id="by"></div></div>'
-      + '<div class="alert" id="al"></div>'
-      + '<div class="ft"><button class="btn" id="rem">تذكير بعد ٣٠ دقيقة</button><button class="x" id="hide" title="إخفاء الشاشة العائمة" style="width:auto;padding:0 9px;font-size:11px;font-weight:800">إخفاء</button><span class="clk" id="clk"></span></div>'
+    return '<div class="wd" id="wd">'
+      + '<div class="cap" id="cap">'
+      +   '<span class="ic">✓</span>'
+      +   '<span class="nm" id="nm">فارس لا يهاب التجربة</span>'
+      +   '<span class="cnt" id="cnt" hidden></span>'
+      + '</div>'
+      + '<div class="card" id="card">'
+      +   '<div class="row1"><span class="kind" id="kind">آية</span><span class="sp"></span>'
+      +     '<button class="mini" id="copy" title="نسخ الاقتباس">⧉</button>'
+      +     '<button class="mini" id="x" title="اقفل الويدجت">✕</button></div>'
+      +   '<div class="ref" id="ref"></div>'
+      +   '<div class="qbox"><p class="tx" id="tx"></p></div>'
+      +   '<div class="by" id="by"></div>'
+      +   '<div class="task"><span class="lb">المهمة الجاية</span><span class="tt" id="tt"></span></div>'
+      +   '<div class="alert" id="al"></div>'
+      +   '<div class="ft"><button class="btn" id="rem">تذكير بعد ٣٠ دقيقة</button><span class="clk" id="clk"></span></div>'
+      + '</div>'
       + '</div>';
+  }
+
+  /* نوع الاقتباس: آية / حديث / بيت شعر */
+  function quoteKind(q){
+    var who = q.who || "", src = q.src || "";
+    if(who.indexOf("القرآن") >= 0 || /^سورة/.test(src)) return "آية";
+    if(/^عن /.test(who) || /صحيح|سنن|مسند|الجامع|الترمذي|البخاري|مسلم|أبو داود|النسائي|ابن ماجه/.test(src + " " + who)) return "حديث";
+    return "بيت شعر";
+  }
+
+  function pipPaintQuote(){
+    if(!pipDoc) return;
+    var q = quoteAt(qIdx);
+    var kindEl = pipDoc.getElementById("kind"), refEl = pipDoc.getElementById("ref");
+    var tx = pipDoc.getElementById("tx"), by = pipDoc.getElementById("by");
+    if(!q){
+      if(kindEl) kindEl.textContent = "اقتباس";
+      if(refEl) refEl.textContent = "";
+      if(tx) tx.textContent = "مفيش اقتباسات لسه";
+      if(by) by.textContent = "";
+      return;
+    }
+    var kind = quoteKind(q);
+    if(kindEl) kindEl.textContent = kind;
+    if(refEl) refEl.textContent = q.src || q.who || "";
+    if(tx){
+      var body = q.text || "";
+      if(kind === "آية" && body.indexOf("﴿") < 0) body = "﴿ " + body + " ﴾";
+      tx.textContent = body;
+      tx.className = "tx" + (body.length > 150 ? " lng" : "");
+    }
+    if(by) by.innerHTML = q.who && q.who !== (q.src || "") ? "<b>" + API.esc(q.who) + "</b>" : "";
   }
 
   function pipPaint(){
     if(!pipDoc) return;
     var t = taskLine();
-    var tt = pipDoc.getElementById("tt"), ch = pipDoc.getElementById("ch");
+    var tt = pipDoc.getElementById("tt");
     if(tt) tt.textContent = t.title;
-    if(ch){
-      var html = "";
-      for(var i = 0; i < t.chips.length; i++){
-        var c = t.chips[i], cls = "chip";
-        if(c === "مهم") cls += " hi";
-        if(c === "فاتت") cls += " late";
-        html += '<span class="' + cls + '">' + API.esc(c) + "</span>";
-      }
-      ch.innerHTML = html;
-    }
-    var q = quoteAt(qIdx);
-    if(q){
-      var tx = pipDoc.getElementById("tx"), by = pipDoc.getElementById("by");
-      if(tx){ tx.textContent = q.text; tx.className = "tx" + (q.text.length > 190 ? " lng" : ""); }
-      if(by) by.innerHTML = q.who ? ("<b>" + API.esc(q.who) + "</b>" + (q.src ? " · " + API.esc(q.src) : "")) : "";
+    var cnt = pipDoc.getElementById("cnt");
+    if(cnt){
+      var left = (API && API.tasks ? API.tasks().filter(function(x){ return !x.done; }).length : 0);
+      if(left > 0){ cnt.textContent = left; cnt.hidden = false; } else { cnt.hidden = true; }
     }
     var rem = pipDoc.getElementById("rem"), clk = pipDoc.getElementById("clk");
     if(rem && clk){
       if(remindAt){
         rem.className = "btn set";
         rem.textContent = "تذكير " + fmtClock(new Date(remindAt)) + " — إلغاء";
-        var left = Math.max(0, Math.round((remindAt - Date.now()) / 60000));
-        clk.textContent = left + " دقيقة";
+        clk.textContent = Math.max(0, Math.round((remindAt - Date.now()) / 60000)) + " دقيقة";
       }else{
         rem.className = "btn";
         rem.textContent = "تذكير بعد ٣٠ دقيقة";
         clk.textContent = "";
       }
     }
-    if(Date.now() < alertUntil){
-      var al = pipDoc.getElementById("al");
-      if(al){ al.className = "alert on"; }
-    }else{
-      var al2 = pipDoc.getElementById("al");
-      if(al2){ al2.className = "alert"; }
-      var wr = pipDoc.getElementById("wrap");
-      if(wr) wr.className = "wrap";
+    var al = pipDoc.getElementById("al"), wd = pipDoc.getElementById("wd");
+    if(al) al.className = Date.now() < alertUntil ? "alert on" : "alert";
+    var nm = pipDoc.getElementById("nm");
+    if(nm && Date.now() >= alertUntil && nm.className.indexOf("hi") >= 0){
+      nm.textContent = "فارس لا يهاب التجربة"; nm.className = "nm";
     }
+  }
+
+  /* توسيع/طيّ الويدجت */
+  function pipResize(size){
+    try{ if(pipWin && pipWin.resizeTo) pipWin.resizeTo(size.w, size.h); }catch(e){}
+  }
+  function pipExpand(){
+    if(!pipDoc || pipOpen) return;
+    if(Date.now() < pipHoverLock) return;
+    pipOpen = true;
+    pipDoc.body.classList.add("open");
+    pipResize(PIP_BIG);
+    pipPaint();
+  }
+  function pipCollapse(){
+    if(!pipDoc || !pipOpen) return;
+    pipOpen = false;
+    pipHoverLock = Date.now() + 500;
+    pipDoc.body.classList.remove("open");
+    setTimeout(function(){ if(pipDoc && !pipOpen) pipResize(PIP_SMALL); }, 200);
   }
 
   function fireAlert(msg, kind){
     alertUntil = Date.now() + 9000;
     chime(kind || "rem");
     if(pipDoc){
-      var al = pipDoc.getElementById("al"), wr = pipDoc.getElementById("wrap");
+      var al = pipDoc.getElementById("al"), nm = pipDoc.getElementById("nm");
       if(al){ al.textContent = msg; al.className = "alert on"; }
-      if(wr) wr.className = "wrap flash alerting";
+      if(nm){ nm.textContent = msg; nm.className = "nm hi"; }
     }
     notify("فارس لا يهاب التجربة", msg);
     if(API && API.toast) API.toast(msg);
@@ -3650,14 +3716,13 @@
 
   function tick(){
     tickCount++;
-    pipPaint();
-    if(tickCount % 20 === 0){ qIdx++; pipPaint(); }   /* اقتباس جديد كل ٢٠ ثانية */
+    if(tickCount % 60 === 0){ qIdx++; pipPaintQuote(); pipQuoteNotify(); }   /* بيت جديد كل دقيقة */
+    if(pipOpen) pipPaint();
     if(remindAt && Date.now() >= remindAt){
       remindAt = 0;
       fireAlert("وقت التذكير — " + taskLine().title, "rem");
       pipPaint();
     }
-    /* مهمة مستنية: تنبيه مرة واحدة في اليوم لكل مهمة */
     var t = pickTask();
     if(t){
       var key = t.id + "|" + API.today();
@@ -3674,17 +3739,67 @@
     }
   }
 
+  /* إشعار نظام مع كل بيت جديد لو تنبيهات الاقتباسات مفتوحة */
+  function pipQuoteNotify(){
+    try{
+      if(typeof notifCfg === "undefined" || !notifCfg.on) return;
+      if(!("Notification" in window) || Notification.permission !== "granted") return;
+      var q = quoteAt(qIdx);
+      if(!q) return;
+      var n = new Notification(q.who || "فارس لا يهاب التجربة", {
+        body: q.text + (q.src ? "\n" + q.src : ""), icon: "icon-192.png", tag: "fares-quote"
+      });
+      setTimeout(function(){ try{ n.close(); }catch(e){} }, 10000);
+    }catch(e){}
+  }
+
+  function copyQuote(){
+    var q = quoteAt(qIdx);
+    if(!q) return;
+    var txt = (q.text || "") + (q.src ? "\n" + q.src : "") + (q.who ? "\n" + q.who : "");
+    var done = function(){ try{ API.toast("اتنسخ ✅"); }catch(e){} };
+    try{
+      if(navigator.clipboard && navigator.clipboard.writeText){
+        navigator.clipboard.writeText(txt).then(done).catch(function(){ fallbackCopy(txt); });
+        return;
+      }
+    }catch(e){}
+    fallbackCopy(txt);
+  }
+  function fallbackCopy(txt){
+    try{
+      var W = pipDoc || document;
+      var ta = W.createElement("textarea");
+      ta.value = txt; ta.style.position = "fixed"; ta.style.opacity = "0";
+      W.body.appendChild(ta); ta.select();
+      try{ (W.execCommand ? W.execCommand("copy") : pipDoc.execCommand("copy")); }catch(e){}
+      W.body.removeChild(ta);
+    }catch(e){}
+  }
+
   function wirePip(){
     var x = pipDoc.getElementById("x");
     if(x) x.addEventListener("click", function(){ try{ pipWin.close(); }catch(e){} });
-    var hd = pipDoc.getElementById("hide");
-    if(hd) hd.addEventListener("click", function(){ try{ pipWin.close(); }catch(e){} });
+    var cp = pipDoc.getElementById("copy");
+    if(cp) cp.addEventListener("click", copyQuote);
     var rem = pipDoc.getElementById("rem");
     if(rem) rem.addEventListener("click", function(){
       if(remindAt){ remindAt = 0; }
       else { remindAt = Date.now() + 30 * 60000; fireAlert("تمام — هفكّرك " + fmtClock(new Date(remindAt)), "rem"); }
       pipPaint();
     });
+
+    /* الماوس قرب: افتح. بعيد: ارجع كبسولة */
+    pipDoc.addEventListener("mouseenter", function(){ pipInside = true; pipExpand(); }, true);
+    pipDoc.addEventListener("mousemove", function(e){
+      pipInside = !!(e && e.clientX >= 0 && e.clientY >= 0);
+      if(!pipOpen) pipExpand();
+    }, true);
+    pipDoc.addEventListener("mouseleave", function(){
+      pipInside = false;
+      setTimeout(function(){ if(pipDoc && !pipInside) pipCollapse(); }, 380);
+    }, true);
+
     pipWin.addEventListener("pagehide", closePip);
   }
 
@@ -3698,7 +3813,7 @@
   function paintPipButtons(){
     var open = !!(pipWin && !pipWin.closed);
     var top = $("pipTopBtn");
-    if(top) top.lastChild.nodeValue = open ? " اقفل الشاشة العائمة" : " الشاشة العائمة";
+    if(top && top.lastChild && top.lastChild.nodeValue) top.lastChild.nodeValue = open ? " اقفل الويدجت" : " ويدجت على الديسكتوب";
     var h = $("pipHint");
     if(h) h.hidden = open || !pipWasOpen();
   }
@@ -3708,7 +3823,8 @@
   }
   function closePip(){
     if(pipTimer){ try{ clearInterval(pipTimer); }catch(e){} pipTimer = null; }
-    pipWin = null; pipDoc = null;
+    if(pipQuoteTimer){ try{ clearInterval(pipQuoteTimer); }catch(e){} pipQuoteTimer = null; }
+    pipWin = null; pipDoc = null; pipOpen = false; pipInside = false;
     pipRemember(false);
     paintPipButtons();
   }
@@ -3717,7 +3833,9 @@
     if(!("documentPictureInPicture" in window) || !documentPictureInPicture.requestWindow){
       return fallbackNotify();
     }
-    documentPictureInPicture.requestWindow({ width: 380, height: 330 })
+    var opts = { width: PIP_SMALL.w, height: PIP_SMALL.h, disallowReturnToOpener: true };
+    try{ opts.preferInitialWindowPlacement = true; }catch(e){}
+    documentPictureInPicture.requestWindow(opts)
       .then(function(win){
         pipWin = win;
         pipDoc = win.document;
@@ -3728,19 +3846,27 @@
         st.textContent = PIP_CSS;
         pipDoc.head.appendChild(st);
         pipDoc.body.innerHTML = pipMarkup();
+        pipDoc.body.classList.remove("open");
         wirePip();
-        qIdx = 0; tickCount = 0; lastTaskKey = "";
-        pipPaint();
+        qIdx = Math.floor(Math.random() * 12); tickCount = 0; lastTaskKey = "";
+        /* كروم بيفتحها بحجم أكبر ساعات — نثبّتها كبسولة أكتر من مرة لحد ما تظبط */
+        pipResize(PIP_SMALL);
+        [80, 250, 600, 1200].forEach(function(t){
+          setTimeout(function(){ if(pipDoc && !pipOpen) pipResize(PIP_SMALL); }, t);
+        });
+        pipPaintQuote(); pipPaint();
         if(pipTimer){ try{ clearInterval(pipTimer); }catch(e){} }
         pipTimer = pipWin.setInterval(tick, 1000);
+        if(pipQuoteTimer){ try{ clearInterval(pipQuoteTimer); }catch(e){} }
+        pipQuoteTimer = pipWin.setInterval(function(){ qIdx++; pipPaintQuote(); pipQuoteNotify(); }, 60000);
         pipRemember(true);
         paintPipButtons();
         askNotify();
         setTimeout(function(){ if(pipDoc) { var t = pickTask(); if(t && t.date && t.date <= API.today()) fireAlert("مستنية منك: " + t.title, "task"); } }, 1200);
       })
       .catch(function(err){
-        API.toast("مش قادر أفتح الشاشة العائمة");
-        showNote("المتصفح رفض فتح الشاشة العائمة. جرّب من نافذة كروم عادية (مش وضع التصفح المتخفي).");
+        API.toast("مش قادر أفتح الويدجت");
+        showNote("المتصفح رفض فتح الويدجت. جرّب من نافذة كروم عادية (مش وضع التصفح المتخفي).");
       });
   }
 
