@@ -1,0 +1,52 @@
+name: build-desktop
+
+on:
+  push:
+    paths:
+      - 'desktop/**'
+      - '.github/workflows/desktop.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: install
+        working-directory: desktop
+        run: npm install --no-audit --no-fund
+
+      - name: build exe
+        working-directory: desktop
+        run: npx electron-builder --win --publish never
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+
+      - name: release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: desktop-v1.0.0
+          name: فارس ويدجت 1.0 — نسخة اللاب
+          files: desktop/dist/*.exe
+          body: |
+            **فارس لا يهاب التجربة — ويدجت على الديسكتوب**
+
+            - نافذة صغيرة فوق كل البرامج، من غير شريط كروم.
+            - كبسولة فيها الاسم وعدد المهام، تفتح كارت لما الماوس يقرّب.
+            - اقتباس جديد كل دقيقة (آية / حديث / بيت شعر).
+            - إضافة مهام بوقت + إشعار ويندوز في وقتها.
+            - تحريك الويدجت بالماوس، وتغيير الحجم من المقبض، والمكان والحجم بيتفتكروا.
+
+            نزّل `fares-widget-1.0.0-setup.exe` ودوس عليه (تثبيت عادي، بيعمل أيقونة على الديسكتوب)،
+            أو النسخة المحمولة `fares-widget-1.0.0-portable.exe` من غير تثبيت.
+            الملف مش موقّع رقميًا، فممكن ويندوز يعرض تحذير SmartScreen → «More info» ثم «Run anyway».
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
