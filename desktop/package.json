@@ -1,0 +1,44 @@
+{
+  "name": "fares-widget",
+  "version": "1.0.0",
+  "description": "فارس لا يهاب التجربة — ويدجت على الديسكتوب",
+  "main": "main.js",
+  "author": "Mohamed Algzawy",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win --publish never"
+  },
+  "devDependencies": {
+    "electron": "^33.2.1",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.algzawy.fareswidget",
+    "productName": "Fares Widget",
+    "files": [
+      "main.js",
+      "preload.js",
+      "widget.html",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        "nsis",
+        "portable"
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "فارس"
+    },
+    "portable": {
+      "artifactName": "fares-widget-${version}-portable.${ext}"
+    },
+    "artifactName": "fares-widget-${version}-setup.${ext}"
+  }
+}
