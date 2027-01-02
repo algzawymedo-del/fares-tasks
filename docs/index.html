@@ -3746,6 +3746,11 @@ body.small .mini{width:19px;height:19px;border-radius:6px;font-size:10px}
   function tick(){
     tickCount++;
     if(tickCount % 60 === 0){ qIdx++; pipPaintQuote(); pipQuoteNotify(); }   /* بيت جديد كل دقيقة */
+    /* رجّع اسم البرنامج في الكبسولة بعد ما التنبيه يخلص (حتى لو الكارت مقفول) */
+    if(pipDoc && Date.now() >= alertUntil){
+      var nm = pipDoc.getElementById("nm");
+      if(nm && nm.className.indexOf("hi") >= 0){ nm.textContent = "فارس لا يهاب التجربة"; nm.className = "nm"; }
+    }
     if(pipOpen) pipPaint();
     if(remindAt && Date.now() >= remindAt){
       remindAt = 0;
