@@ -56,7 +56,7 @@ function createWindow() {
     height: size.height,
     frame: false,
     transparent: process.env.FARES_OPAQUE ? false : true,
-    resizable: false,
+    resizable: true,
     movable: true,
     minimizable: false,
     maximizable: false,
@@ -163,6 +163,7 @@ ipcMain.handle("theme:set", (e, name) => {
 
 ipcMain.handle("win:grow", (e, open) => {
   if (!win || win.isDestroyed()) return null;
+  if (dragStart || sizeStart) return null;   /* مش بنغيّر الحجم وإحنا بنسحب أو بنكبّر */
   state.open = !!open;
   const size = open ? state.big : state.small;
   const b = win.getBounds();
@@ -184,25 +185,63 @@ ipcMain.handle("win:resize", (e, w, h) => {
 });
 
 let dragStart = null;
+let dragCursor = null;
+let sizeStart = null;
+let sizeCursor = null;
 
+/* السحب بيتحسب من مؤشر الشاشة نفسه (screen.getCursorScreenPoint) — مفيش إحداثيات
+   بتيجي من الـrenderer، فمفيش أي احتمال لقلب الاتجاه أو مشكلة devicePixelRatio. */
 ipcMain.handle("win:dragstart", () => {
   if (!win || win.isDestroyed()) return null;
   dragStart = win.getPosition();
+  dragCursor = screen.getCursorScreenPoint();
   return { x: dragStart[0], y: dragStart[1] };
 });
 
-ipcMain.handle("win:dragmove", (e, dx, dy) => {
-  if (!win || win.isDestroyed() || !dragStart) return;
-  win.setPosition(Math.round(dragStart[0] + dx), Math.round(dragStart[1] + dy));
+ipcMain.handle("win:dragmove", () => {
+  if (!win || win.isDestroyed() || !dragStart || !dragCursor) return;
+  const p = screen.getCursorScreenPoint();
+  win.setPosition(
+    Math.round(dragStart[0] + (p.x - dragCursor.x)),
+    Math.round(dragStart[1] + (p.y - dragCursor.y))
+  );
 });
 
 ipcMain.handle("win:dragend", () => {
   dragStart = null;
+  dragCursor = null;
   if (win && !win.isDestroyed()) {
     const b = win.getBounds();
     state.bounds = { x: b.x, y: b.y };
     saveSoon();
   }
+});
+
+/* المقبض في تحت شمال: السحب لليسار بيوسّع، ولتحت بيطوّل */
+ipcMain.handle("win:resizestart", () => {
+  if (!win || win.isDestroyed()) return null;
+  const b = win.getBounds();
+  sizeStart = { x: b.x, y: b.y, width: b.width, height: b.height };
+  sizeCursor = screen.getCursorScreenPoint();
+  return sizeStart;
+});
+
+ipcMain.handle("win:resizemove", () => {
+  if (!win || win.isDestroyed() || !sizeStart || !sizeCursor) return;
+  const p = screen.getCursorScreenPoint();
+  const width = Math.max(300, Math.min(680, Math.round(sizeStart.width + (sizeCursor.x - p.x))));
+  const height = Math.max(140, Math.min(820, Math.round(sizeStart.height + (p.y - sizeCursor.y))));
+  /* المقبض في تحت شمال: لما النافذة تتوسّع لليسار لازم طرفها الشمال يتحرك مع المؤشر */
+  const x = Math.round(sizeStart.x + (sizeStart.width - width));
+  win.setBounds({ x: x, y: sizeStart.y, width: width, height: height });
+  state.big = { width: width, height: height };
+  state.open = true;
+});
+
+ipcMain.handle("win:resizeend", () => {
+  sizeStart = null;
+  sizeCursor = null;
+  saveSoon();
 });
 
 ipcMain.handle("win:close", () => { if (win && !win.isDestroyed()) win.hide(); });

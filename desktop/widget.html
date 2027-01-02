@@ -279,7 +279,7 @@ function setOpen(v){
   if(v) paintTasks();
 }
 
-var leaveTimer = null, inside = false;
+var leaveTimer = null, inside = false, interacting = false;
 
 document.addEventListener("mouseenter", function(){ inside = true; setOpen(true); }, true);
 document.addEventListener("mousemove", function(e){
@@ -289,7 +289,7 @@ document.addEventListener("mousemove", function(e){
 document.addEventListener("mouseleave", function(){
   inside = false;
   clearTimeout(leaveTimer);
-  leaveTimer = setTimeout(function(){ if(!inside) setOpen(false); }, 420);
+  leaveTimer = setTimeout(function(){ if(!inside && !interacting) setOpen(false); }, 420);
 }, true);
 
 /* ---------------- نسخ ---------------- */
@@ -367,7 +367,7 @@ $("list").addEventListener("click", function(e){
 
 /* تحريك النافذة بالماوس */
 (function drag(){
-  var dragging = false, sx = 0, sy = 0;
+  var dragging = false, pending = false;
   function isHandle(el){
     if(!el) return false;
     if(el.closest("button, input, .grip")) return false;
@@ -376,36 +376,51 @@ $("list").addEventListener("click", function(e){
   document.addEventListener("mousedown", function(e){
     if(e.button !== 0) return;
     if(!isHandle(e.target)) return;
-    dragging = true; sx = e.screenX; sy = e.screenY;
+    dragging = true;
+    interacting = true;
     window.fares.dragStart();
     e.preventDefault();
   });
-  window.addEventListener("mousemove", function(e){
-    if(!dragging) return;
-    window.fares.dragMove(sx - e.screenX, sy - e.screenY);
+  window.addEventListener("mousemove", function(){
+    if(!dragging || pending) return;
+    pending = true;
+    requestAnimationFrame(function(){
+      pending = false;
+      if(dragging) window.fares.dragMove();
+    });
   });
   window.addEventListener("mouseup", function(){
     if(!dragging) return;
     dragging = false;
+    interacting = false;
     window.fares.dragEnd();
   });
 })();
 
 /* مقبض تغيير الحجم */
 (function grip(){
-  var el = $("grip"), dragging = false, sx = 0, sy = 0, w0 = 0, h0 = 0;
+  var el = $("grip"), dragging = false, pending = false;
   el.addEventListener("mousedown", function(e){
-    dragging = true; sx = e.screenX; sy = e.screenY;
-    w0 = window.outerWidth; h0 = window.outerHeight;
+    dragging = true;
+    interacting = true;
+    window.fares.resizeStart();
     e.preventDefault();
+    e.stopPropagation();
   });
-  window.addEventListener("mousemove", function(e){
+  window.addEventListener("mousemove", function(){
+    if(!dragging || pending) return;
+    pending = true;
+    requestAnimationFrame(function(){
+      pending = false;
+      if(dragging) window.fares.resizeMove();
+    });
+  });
+  window.addEventListener("mouseup", function(){
     if(!dragging) return;
-    var w = w0 + (sx - e.screenX);
-    var h = h0 + (e.screenY - sy);
-    window.fares.resize(w, h);
+    dragging = false;
+    interacting = false;
+    window.fares.resizeEnd();
   });
-  window.addEventListener("mouseup", function(){ dragging = false; });
 })();
 </script>
 </body>
