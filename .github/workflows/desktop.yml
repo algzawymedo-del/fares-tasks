@@ -20,6 +20,11 @@ jobs:
         with:
           node-version: '20'
 
+      - name: version
+        id: v
+        shell: bash
+        run: echo "v=$(node -p "require('./desktop/package.json').version")" >> $GITHUB_OUTPUT
+
       - name: install
         working-directory: desktop
         run: npm install --no-audit --no-fund
@@ -33,8 +38,8 @@ jobs:
       - name: release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: desktop-v1.0.0
-          name: فارس ويدجت 1.0 — نسخة اللاب
+          tag_name: desktop-v${{ steps.v.outputs.v }}
+          name: فارس ويدجت ${{ steps.v.outputs.v }} — نسخة اللاب
           files: desktop/dist/*.exe
           body: |
             **فارس لا يهاب التجربة — ويدجت على الديسكتوب**
@@ -43,10 +48,14 @@ jobs:
             - كبسولة فيها الاسم وعدد المهام، تفتح كارت لما الماوس يقرّب.
             - اقتباس جديد كل دقيقة (آية / حديث / بيت شعر).
             - إضافة مهام بوقت + إشعار ويندوز في وقتها.
+            - ٥ ثيمات ألوان تتفتكر بعد ما تقفل البرنامج.
             - تحريك الويدجت بالماوس، وتغيير الحجم من المقبض، والمكان والحجم بيتفتكروا.
 
-            نزّل `fares-widget-1.0.0-setup.exe` ودوس عليه (تثبيت عادي، بيعمل أيقونة على الديسكتوب)،
-            أو النسخة المحمولة `fares-widget-1.0.0-portable.exe` من غير تثبيت.
+            في نسخة 1.1.0: اتصلّح اتجاه السحب — النافذة بقت تتحرك مع الماوس في نفس الاتجاه،
+            والمقبض بيكبّر النافذة من الطرف الشمال من غير ما تروح بعيد عن المؤشر.
+
+            نزّل `fares-widget-${{ steps.v.outputs.v }}-setup.exe` ودوس عليه (تثبيت عادي، بيعمل أيقونة على الديسكتوب)،
+            أو النسخة المحمولة `fares-widget-${{ steps.v.outputs.v }}-portable.exe` من غير تثبيت.
             الملف مش موقّع رقميًا، فممكن ويندوز يعرض تحذير SmartScreen → «More info» ثم «Run anyway».
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
