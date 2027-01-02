@@ -619,6 +619,17 @@
   .nstat.warn{color:#ef8b8b}
   .ntest{align-self:flex-start;height:32px;padding:0 12px;border-radius:9px;border:1px solid rgba(201,162,74,.45);background:rgba(201,162,74,.1);color:var(--gold-2);font-size:12px;font-weight:800}
 
+  /* شاشة عائمة: زرار فوق + اختصار + تلميح */
+  .pip-top{display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 12px;border-radius:12px;
+    background:linear-gradient(180deg,rgba(201,162,74,.2),rgba(201,162,74,.07));
+    border:1px solid rgba(201,162,74,.45);color:var(--gold-2);font-size:12.5px;font-weight:800;white-space:nowrap}
+  .pip-top:active{transform:scale(.97)}
+  .pip-top svg{flex:0 0 auto}
+  .pip-hint{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:10px;height:42px;
+    border-radius:12px;border:1px dashed rgba(201,162,74,.65);background:rgba(201,162,74,.10);
+    color:var(--gold-2);font-size:13px;font-weight:800}
+  .pip-hint[hidden]{display:none}
+
   @media (min-width: 900px){
     body{font-size:16.5px}
     header{max-width:1060px;margin:0 auto;padding:26px 30px 20px}
@@ -701,6 +712,10 @@
       <p class="sub">مهامي</p>
     </div>
     <div class="hdbtns">
+      <button class="pip-top" id="pipTopBtn" type="button" title="شاشة عائمة فوق أي برنامج (Ctrl+Shift+F)">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="4" width="19" height="13" rx="2.5"/><rect x="12" y="11" width="8" height="5.5" rx="1.4" fill="currentColor" stroke="none"/><path d="M8 20.5h8"/></svg>
+        الشاشة العائمة
+      </button>
       <button class="bell" id="updBtn" type="button" aria-label="التحديثات">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#c9a24a" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v2"/><path d="M18 8.5a6 6 0 1 0-12 0c0 5-2 6-2 6h16s-2-1-2-6"/><path d="M10.4 20a2 2 0 0 0 3.2 0"/></svg>
         <i class="ndot" id="updDot" hidden></i>
@@ -756,6 +771,7 @@
   <p class="nstat" id="notifStat"></p>
   <button class="ntest" id="notifTest" type="button">جرّب إشعار دلوقتي</button>
 </div>
+<button class="pip-hint" id="pipHint" type="button" hidden>👆 دوس لفتح الشاشة العائمة</button>
 <div class="counters">
     <div class="cnt">
       <div class="n" id="counterNum">0</div>
@@ -3554,7 +3570,7 @@
       + '<div class="task"><div class="lb">المهمة الجاية</div><p class="tt" id="tt"></p><div class="chips" id="ch"></div></div>'
       + '<div class="q"><p class="tx" id="tx"></p><div class="by" id="by"></div></div>'
       + '<div class="alert" id="al"></div>'
-      + '<div class="ft"><button class="btn" id="rem">تذكير بعد ٣٠ دقيقة</button><span class="clk" id="clk"></span></div>'
+      + '<div class="ft"><button class="btn" id="rem">تذكير بعد ٣٠ دقيقة</button><button class="x" id="hide" title="إخفاء الشاشة العائمة" style="width:auto;padding:0 9px;font-size:11px;font-weight:800">إخفاء</button><span class="clk" id="clk"></span></div>'
       + '</div>';
   }
 
@@ -3644,6 +3660,8 @@
   function wirePip(){
     var x = pipDoc.getElementById("x");
     if(x) x.addEventListener("click", function(){ try{ pipWin.close(); }catch(e){} });
+    var hd = pipDoc.getElementById("hide");
+    if(hd) hd.addEventListener("click", function(){ try{ pipWin.close(); }catch(e){} });
     var rem = pipDoc.getElementById("rem");
     if(rem) rem.addEventListener("click", function(){
       if(remindAt){ remindAt = 0; }
@@ -3653,9 +3671,29 @@
     pipWin.addEventListener("pagehide", closePip);
   }
 
+  var KEY_PIPOPEN = "fares.pip.open.v1";
+  function pipRemember(v){
+    try{ if(v) localStorage.setItem(KEY_PIPOPEN, "1"); else localStorage.removeItem(KEY_PIPOPEN); }catch(e){}
+  }
+  function pipWasOpen(){
+    try{ return localStorage.getItem(KEY_PIPOPEN) === "1"; }catch(e){ return false; }
+  }
+  function paintPipButtons(){
+    var open = !!(pipWin && !pipWin.closed);
+    var top = $("pipTopBtn");
+    if(top) top.lastChild.nodeValue = open ? " اقفل الشاشة العائمة" : " الشاشة العائمة";
+    var h = $("pipHint");
+    if(h) h.hidden = open || !pipWasOpen();
+  }
+  function togglePip(){
+    if(pipWin && !pipWin.closed){ try{ pipWin.close(); }catch(e){} return; }
+    openPip();
+  }
   function closePip(){
     if(pipTimer){ try{ clearInterval(pipTimer); }catch(e){} pipTimer = null; }
     pipWin = null; pipDoc = null;
+    pipRemember(false);
+    paintPipButtons();
   }
 
   function openPip(){
@@ -3678,6 +3716,8 @@
         pipPaint();
         if(pipTimer){ try{ clearInterval(pipTimer); }catch(e){} }
         pipTimer = pipWin.setInterval(tick, 1000);
+        pipRemember(true);
+        paintPipButtons();
         askNotify();
         setTimeout(function(){ if(pipDoc) { var t = pickTask(); if(t && t.date && t.date <= API.today()) fireAlert("مستنية منك: " + t.title, "task"); } }, 1200);
       })
@@ -3934,10 +3974,18 @@
   paintInstall();
 
   var pipBtn = $("pipBtn");
-  if(pipBtn) pipBtn.addEventListener("click", function(){
-    if(pipWin && !pipWin.closed){ try{ pipWin.focus(); }catch(e){} return; }
-    openPip();
+  if(pipBtn) pipBtn.addEventListener("click", togglePip);
+  var pipTop = $("pipTopBtn");
+  if(pipTop) pipTop.addEventListener("click", togglePip);
+  var pipHint = $("pipHint");
+  if(pipHint) pipHint.addEventListener("click", function(){ openPip(); });
+  document.addEventListener("keydown", function(e){
+    if(e.ctrlKey && e.shiftKey && !e.altKey && (e.key === "F" || e.key === "f" || e.code === "KeyF")){
+      e.preventDefault();
+      togglePip();
+    }
   });
+  paintPipButtons();
 
   /* ---------------- service worker ---------------- */
   if("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")){
