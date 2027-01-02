@@ -3597,6 +3597,16 @@ body.open .card{opacity:1;visibility:visible}
 .alert{flex:0 0 auto;background:#2E7D5B;color:#EAFBF3;font-size:11px;font-weight:800;border-radius:9px;
   padding:5px 8px;text-align:center;line-height:1.5;display:none}
 .alert.on{display:block}
+
+/* لو كروم رفض يكبّر النافذة: سطر الاقتباس بس في نفس الكبسولة */
+body.small .ref,body.small .by,body.small .task,body.small .ft,body.small .alert{display:none}
+body.small .card{gap:3px;padding:5px 8px 6px}
+body.small .row1{flex:0 0 auto}
+body.small .qbox{flex:1;min-height:0;align-items:center;overflow:hidden}
+body.small .tx{font-size:11.5px;line-height:1.5;-webkit-line-clamp:2}
+body.small .tx.lng{font-size:11px;-webkit-line-clamp:2}
+body.small .kind{font-size:9px;padding:1px 6px}
+body.small .mini{width:19px;height:19px;border-radius:6px;font-size:10px}
 `;
 
   function pipMarkup(){
@@ -3686,22 +3696,30 @@ body.open .card{opacity:1;visibility:visible}
   function pipResize(size){
     try{ if(pipWin && pipWin.resizeTo) pipWin.resizeTo(size.w, size.h); }catch(e){}
   }
-  /* كروم ساعات بيسيب أول resizeTo من غير ما ينفّذها — بنكررها كام مرة */
+  /* كروم ساعات بيسيب أول resizeTo من غير ما ينفّذها، وبيعاند لو كررناها بسرعة */
   function pipResizeRetry(size, wantOpen){
-    var tries = 0;
-    var t = setInterval(function(){
-      if(!pipWin || pipWin.closed || pipOpen !== wantOpen || tries >= 6){ clearInterval(t); return; }
-      tries++;
-      pipResize(size);
-    }, 150);
     pipResize(size);
+    setTimeout(function(){
+      if(!pipWin || pipWin.closed || pipOpen !== wantOpen) return;
+      var ok = false;
+      try{ ok = Math.abs(pipWin.outerWidth - size.w) < 10 && Math.abs(pipWin.outerHeight - size.h) < 10; }catch(e){ ok = true; }
+      if(!ok) pipResize(size);
+      setTimeout(function(){ if(pipWin && !pipWin.closed && pipOpen === wantOpen) pipResize(size); }, 450);
+    }, 280);
   }
   function pipExpand(){
     if(!pipDoc || pipOpen) return;
     if(Date.now() < pipHoverLock) return;
     pipOpen = true;
     pipDoc.body.classList.add("open");
+    pipDoc.body.classList.remove("small");
     pipResizeRetry(PIP_BIG, true);
+    setTimeout(function(){
+      if(!pipOpen || !pipWin || !pipDoc) return;
+      var small = false;
+      try{ small = pipWin.outerHeight < 220; }catch(e){}
+      pipDoc.body.classList.toggle("small", small);
+    }, 1300);
     pipPaint();
   }
   function pipCollapse(){
@@ -3709,6 +3727,7 @@ body.open .card{opacity:1;visibility:visible}
     pipOpen = false;
     pipHoverLock = Date.now() + 500;
     pipDoc.body.classList.remove("open");
+    pipDoc.body.classList.remove("small");
     setTimeout(function(){ if(pipDoc && !pipOpen) pipResizeRetry(PIP_SMALL, false); }, 200);
   }
 
