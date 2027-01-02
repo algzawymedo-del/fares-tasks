@@ -1,5 +1,5 @@
-/* فارس لا يهاب التجربة — service worker (نسخة الويب 2.7) */
-var CACHE = "fares-v2.7.0";
+/* فارس لا يهاب التجربة — service worker (نسخة الويب 2.8) */
+var CACHE = "fares-v2.8.0";
 var SHELL = ["./", "./index.html", "./manifest.webmanifest",
              "./icon-192.png", "./icon-512.png",
              "./icon-192-maskable.png", "./icon-512-maskable.png"];

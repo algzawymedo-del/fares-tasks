@@ -578,7 +578,7 @@
   .splash-name{margin-top:24px;font-size:11.5px;color:#9C8168;letter-spacing:1.4px}
   body.lock{overflow:hidden}
 
-  /* ===================== نسخة الويب 2.7 ===================== */
+  /* ===================== نسخة الويب 2.7–2.8 ===================== */
   /* شريط أدوات الويب: شاشة عائمة + تثبيت */
   .webbar{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
   .wb-btn{
@@ -595,6 +595,29 @@
   }
   .wb-note b{color:#9BEBDB}
   .verline{margin-top:10px;font-size:11px;color:#7E6450;font-weight:700;letter-spacing:.3px}
+
+  /* ===================== نسخة الويب 2.8: تنبيهات الاقتباسات ===================== */
+  .nset{
+    margin-top:10px;background:var(--card);border:1px solid var(--line);border-radius:14px;
+    padding:12px 13px;display:flex;flex-direction:column;gap:10px;
+  }
+  .nset[hidden]{display:none}
+  .nset-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .nset-head b{font-size:13.5px;font-weight:800}
+  .nset-head .sub{display:block;font-size:11px;color:var(--muted);font-weight:600;margin-top:2px}
+  .nsw{width:46px;height:26px;border-radius:13px;background:#4A3020;border:1px solid var(--line);position:relative;flex:0 0 auto;transition:background .18s;padding:0}
+  .nsw i{position:absolute;top:2px;inset-inline-start:2px;width:20px;height:20px;border-radius:50%;background:#B79C82;transition:transform .18s,background .18s}
+  .nsw[aria-checked="true"]{background:rgba(201,162,74,.35);border-color:var(--gold)}
+  .nsw[aria-checked="true"] i{background:var(--gold-2);transform:translateX(-20px)}
+  .nrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .nrow .lb{font-size:12px;color:var(--muted);font-weight:700}
+  .nopts{display:flex;gap:6px;flex-wrap:wrap}
+  .nopt{height:30px;padding:0 11px;border-radius:9px;border:1px solid var(--line);background:var(--card2);color:#D6C2AC;font-size:12px;font-weight:800}
+  .nopt[aria-pressed="true"]{background:linear-gradient(180deg,var(--gold-2),var(--gold));color:#2A1608;border-color:var(--gold)}
+  .nnote{font-size:11.5px;line-height:1.8;color:var(--muted);margin:0}
+  .nstat{font-size:11.5px;font-weight:800;margin:0;color:#9FD8BE}
+  .nstat.warn{color:#ef8b8b}
+  .ntest{align-self:flex-start;height:32px;padding:0 12px;border-radius:9px;border:1px solid rgba(201,162,74,.45);background:rgba(201,162,74,.1);color:var(--gold-2);font-size:12px;font-weight:800}
 
   @media (min-width: 900px){
     body{font-size:16.5px}
@@ -705,10 +728,33 @@
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="4" width="19" height="13" rx="2.5"/><rect x="12" y="11" width="8" height="5.5" rx="1.4" fill="currentColor" stroke="none"/><path d="M8 20.5h8"/></svg>
     شاشة عائمة
   </button>
+  <button class="wb-btn" id="notifBtn" type="button" aria-expanded="false" aria-controls="notifPanel" title="تنبيه فوق الشاشة باقتباس كل شوية">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v2"/><path d="M18 8.5a6 6 0 1 0-12 0c0 5-2 6-2 6h16s-2-1-2-6"/><path d="M10.4 20a2 2 0 0 0 3.2 0"/></svg>
+    تنبيهات الاقتباسات
+  </button>
   <button class="wb-btn ghost" id="installBtn" type="button" hidden>
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5v11"/><path d="M7.5 10.5L12 15l4.5-4.5"/><path d="M4.5 19.5h15"/></svg>
     ثبّت التطبيق
   </button>
+</div>
+
+<div class="nset" id="notifPanel" hidden>
+  <div class="nset-head">
+    <div><b>تنبيه اقتباس فوق الشاشة</b><span class="sub">بيت شعر أو حديث أو آية من نفس الاقتباسات</span></div>
+    <button class="nsw" id="notifToggle" type="button" role="switch" aria-checked="false" aria-label="تشغيل تنبيهات الاقتباسات"><i></i></button>
+  </div>
+  <div class="nrow">
+    <span class="lb">كل قد إيه؟</span>
+    <div class="nopts" id="notifOpts">
+      <button class="nopt" type="button" data-min="1">دقيقة</button>
+      <button class="nopt" type="button" data-min="5">٥ دقايق</button>
+      <button class="nopt" type="button" data-min="15">١٥ دقيقة</button>
+      <button class="nopt" type="button" data-min="30">٣٠ دقيقة</button>
+    </div>
+  </div>
+  <p class="nnote">الإشعارات تشتغل والتطبيق مفتوح بس (ولو النافذة مصغّرة أو في الخلفية). لو قفلت التطبيق مش هيبعت.</p>
+  <p class="nstat" id="notifStat"></p>
+  <button class="ntest" id="notifTest" type="button">جرّب إشعار دلوقتي</button>
 </div>
 <div class="counters">
     <div class="cnt">
@@ -877,7 +923,7 @@
   </div>
 
   <div class="sig">مُحمد الجيزاوي</div>
-  <div class="verline">نسخة الويب ٢.٧ — تثبّت كبرنامج، وتشتغل أوفلاين</div>
+  <div class="verline">نسخة الويب ٢.٨ — تثبّت كبرنامج، وتشتغل أوفلاين، وتنبّهك باقتباس</div>
 </footer>
 
 <div class="scrim" id="scrim"></div>
@@ -3353,7 +3399,7 @@
 </script>
 
 <script>
-/* ============ نسخة الويب 2.7: شاشة عائمة + تثبيت + أوفلاين ============ */
+/* ============ نسخة الويب 2.7–2.8: شاشة عائمة + تثبيت + أوفلاين + تنبيهات اقتباسات ============ */
 (function(){
   "use strict";
   var API = window.__fares;
@@ -3671,6 +3717,180 @@
     go();
     fbTimer = setInterval(go, 30 * 60000);
   }
+
+  /* ---------------- تنبيهات الاقتباسات فوق الشاشة (2.8) ---------------- */
+  var KEY_N = "fares.notif.v1", KEY_DECK = "fares.notif.deck.v1";
+  var notifCfg = { on:false, min:1 };
+  try{
+    var savedN = JSON.parse(localStorage.getItem(KEY_N) || "null");
+    if(savedN && typeof savedN === "object"){
+      notifCfg.on = !!savedN.on;
+      notifCfg.min = [1,5,15,30].indexOf(Number(savedN.min)) >= 0 ? Number(savedN.min) : 1;
+    }
+  }catch(e){}
+  function saveNotif(){ try{ localStorage.setItem(KEY_N, JSON.stringify(notifCfg)); }catch(e){} }
+
+  var notifTimer = null, notifNextAt = 0;
+
+  function notifPermission(){
+    try{ return ("Notification" in window) ? Notification.permission : "unsupported"; }catch(e){ return "unsupported"; }
+  }
+  function shuffleIdx(n){
+    var a = [], i, j, t;
+    for(i = 0; i < n; i++) a.push(i);
+    for(i = n - 1; i > 0; i--){ j = Math.floor(Math.random() * (i + 1)); t = a[i]; a[i] = a[j]; a[j] = t; }
+    return a;
+  }
+  function nextQuoteIndex(){
+    var L = (API && API.quotes()) || [];
+    var n = L.length;
+    if(!n) return -1;
+    var deck = null;
+    try{ deck = JSON.parse(localStorage.getItem(KEY_DECK) || "null"); }catch(e){}
+    if(!deck || deck.n !== n || !Array.isArray(deck.order) || deck.order.length !== n || typeof deck.pos !== "number" || deck.pos >= n || deck.pos < 0){
+      var last = (deck && typeof deck.last === "number") ? deck.last : -1;
+      var order = shuffleIdx(n);
+      if(n > 1 && order[0] === last){ var tmp = order[0]; order[0] = order[1]; order[1] = tmp; }
+      deck = { n:n, order:order, pos:0, last:last };
+    }
+    var idx = deck.order[deck.pos++];
+    deck.last = idx;
+    try{ localStorage.setItem(KEY_DECK, JSON.stringify(deck)); }catch(e){}
+    return idx;
+  }
+  function swRegistration(){
+    return new Promise(function(resolve){
+      try{
+        if(!("serviceWorker" in navigator)) return resolve(null);
+        var done = false;
+        var fin = function(r){ if(!done){ done = true; resolve(r); } };
+        navigator.serviceWorker.ready.then(function(r){ fin(r); }, function(){ fin(null); });
+        setTimeout(function(){ fin(null); }, 1500);
+      }catch(e){ resolve(null); }
+    });
+  }
+  function directNotify(title, opts){
+    try{
+      if("Notification" in window && Notification.permission === "granted"){
+        var n = new Notification(title, opts);
+        setTimeout(function(){ try{ n.close(); }catch(e){} }, 15000);
+        return "direct";
+      }
+    }catch(e){}
+    return "none";
+  }
+  function showQuoteNotification(q){
+    var title = "فارس لا يهاب التجربة";
+    var body = (q && q.text ? q.text : "") + (q && q.who ? "\n" + q.who + (q.src ? " · " + q.src : "") : "");
+    var opts = {
+      body: body, icon: "icon-192.png", badge: "icon-192.png",
+      tag: "fares-quote", renotify: true, dir: "rtl", lang: "ar",
+      data: { url: "./" }
+    };
+    return swRegistration().then(function(reg){
+      if(reg && reg.showNotification){
+        try{
+          return reg.showNotification(title, opts).then(function(){ return "sw"; }, function(){ return directNotify(title, opts); });
+        }catch(e){ return directNotify(title, opts); }
+      }
+      return directNotify(title, opts);
+    });
+  }
+  function fireQuoteNotification(){
+    var idx = nextQuoteIndex();
+    if(idx < 0) return;
+    qIdx = idx;
+    pipPaint();                    /* الشاشة العائمة تعرض نفس الاقتباس في نفس اللحظة */
+    var q = quoteAt(idx);
+    showQuoteNotification(q);
+    notifNextAt = Date.now() + notifCfg.min * 60000;
+    paintNotif();
+  }
+  function notifTick(){
+    if(!notifCfg.on) return;
+    if(!notifNextAt) notifNextAt = Date.now() + notifCfg.min * 60000;
+    if(Date.now() >= notifNextAt) fireQuoteNotification();
+    else paintNotif();
+  }
+  function startNotifTimer(){
+    if(notifTimer) return;
+    notifTimer = setInterval(notifTick, 5000);
+  }
+  function stopNotifTimer(){
+    if(notifTimer){ clearInterval(notifTimer); notifTimer = null; }
+  }
+  function paintNotif(){
+    var tg = $("notifToggle");
+    if(tg) tg.setAttribute("aria-checked", notifCfg.on ? "true" : "false");
+    var opts = $("notifOpts");
+    if(opts){
+      var bs = opts.querySelectorAll(".nopt");
+      for(var i = 0; i < bs.length; i++){
+        bs[i].setAttribute("aria-pressed", Number(bs[i].getAttribute("data-min")) === notifCfg.min ? "true" : "false");
+      }
+    }
+    var st = $("notifStat");
+    if(!st) return;
+    var p = notifPermission();
+    st.className = "nstat";
+    if(p === "unsupported"){ st.className = "nstat warn"; st.textContent = "المتصفح ده مش بيدعم الإشعارات."; return; }
+    if(p === "denied"){
+      st.className = "nstat warn";
+      st.textContent = "الإشعارات مرفوضة من كروم. تفتحها من: علامة القفل جنب اللينك ← الإشعارات ← السماح، وبعدين رجّع المفتاح.";
+      return;
+    }
+    if(!notifCfg.on){ st.textContent = "متوقف."; return; }
+    if(p === "default"){ st.className = "nstat warn"; st.textContent = "محتاج إذن الإشعارات من كروم."; return; }
+    st.textContent = "شغال — الإشعار الجاي " + (notifNextAt ? fmtClock(new Date(notifNextAt)) : "بعد " + notifCfg.min + " دقيقة");
+  }
+  function turnNotifOn(){
+    var p = notifPermission();
+    if(p === "unsupported"){ API.toast("المتصفح ده مش بيدعم الإشعارات"); paintNotif(); return; }
+    if(p === "granted"){ notifCfg.on = true; saveNotif(); startNotifTimer(); fireQuoteNotification(); return; }
+    if(p === "denied"){ notifCfg.on = false; saveNotif(); paintNotif(); return; }
+    Notification.requestPermission().then(function(res){
+      if(res === "granted"){
+        notifCfg.on = true; saveNotif(); startNotifTimer(); fireQuoteNotification();
+      }else{
+        notifCfg.on = false; saveNotif(); paintNotif();
+        API.toast(res === "denied" ? "الإشعارات مرفوضة من كروم" : "من غير إذن الإشعارات مش هقدر أبعت");
+      }
+    }, function(){ notifCfg.on = false; saveNotif(); paintNotif(); });
+  }
+  function turnNotifOff(){
+    notifCfg.on = false; saveNotif(); stopNotifTimer(); notifNextAt = 0; paintNotif();
+  }
+  var nToggle = $("notifToggle");
+  if(nToggle) nToggle.addEventListener("click", function(){ if(notifCfg.on) turnNotifOff(); else turnNotifOn(); });
+  var nOpts = $("notifOpts");
+  if(nOpts) nOpts.addEventListener("click", function(e){
+    var b = e.target && e.target.closest ? e.target.closest(".nopt") : null;
+    if(!b) return;
+    var m = Number(b.getAttribute("data-min"));
+    if([1,5,15,30].indexOf(m) < 0) return;
+    notifCfg.min = m; saveNotif();
+    if(notifCfg.on) notifNextAt = Date.now() + m * 60000;
+    paintNotif();
+    API.toast("هينبّهك كل " + b.textContent.trim());
+  });
+  var nTest = $("notifTest");
+  if(nTest) nTest.addEventListener("click", function(){
+    var p = notifPermission();
+    if(p === "unsupported"){ API.toast("المتصفح ده مش بيدعم الإشعارات"); return; }
+    if(p === "denied"){ paintNotif(); return; }
+    if(p === "default"){ Notification.requestPermission().then(function(res){ if(res === "granted"){ fireQuoteNotification(); } else paintNotif(); }); return; }
+    fireQuoteNotification();
+  });
+  var nBtn = $("notifBtn"), nPanel = $("notifPanel");
+  if(nBtn && nPanel) nBtn.addEventListener("click", function(){
+    nPanel.hidden = !nPanel.hidden;
+    nBtn.setAttribute("aria-expanded", nPanel.hidden ? "false" : "true");
+    paintNotif();
+  });
+  document.addEventListener("visibilitychange", function(){ if(!document.hidden) notifTick(); });
+  if(notifCfg.on && notifPermission() !== "granted"){ notifCfg.on = false; saveNotif(); }
+  if(notifCfg.on){ notifNextAt = Date.now() + notifCfg.min * 60000; startNotifTimer(); }
+  paintNotif();
 
   /* ---------------- التثبيت ---------------- */
   var deferred = null;
