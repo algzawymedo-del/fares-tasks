@@ -3686,12 +3686,22 @@ body.open .card{opacity:1;visibility:visible}
   function pipResize(size){
     try{ if(pipWin && pipWin.resizeTo) pipWin.resizeTo(size.w, size.h); }catch(e){}
   }
+  /* كروم ساعات بيسيب أول resizeTo من غير ما ينفّذها — بنكررها كام مرة */
+  function pipResizeRetry(size, wantOpen){
+    var tries = 0;
+    var t = setInterval(function(){
+      if(!pipWin || pipWin.closed || pipOpen !== wantOpen || tries >= 6){ clearInterval(t); return; }
+      tries++;
+      pipResize(size);
+    }, 150);
+    pipResize(size);
+  }
   function pipExpand(){
     if(!pipDoc || pipOpen) return;
     if(Date.now() < pipHoverLock) return;
     pipOpen = true;
     pipDoc.body.classList.add("open");
-    pipResize(PIP_BIG);
+    pipResizeRetry(PIP_BIG, true);
     pipPaint();
   }
   function pipCollapse(){
@@ -3699,7 +3709,7 @@ body.open .card{opacity:1;visibility:visible}
     pipOpen = false;
     pipHoverLock = Date.now() + 500;
     pipDoc.body.classList.remove("open");
-    setTimeout(function(){ if(pipDoc && !pipOpen) pipResize(PIP_SMALL); }, 200);
+    setTimeout(function(){ if(pipDoc && !pipOpen) pipResizeRetry(PIP_SMALL, false); }, 200);
   }
 
   function fireAlert(msg, kind){
@@ -3849,11 +3859,8 @@ body.open .card{opacity:1;visibility:visible}
         pipDoc.body.classList.remove("open");
         wirePip();
         qIdx = Math.floor(Math.random() * 12); tickCount = 0; lastTaskKey = "";
-        /* كروم بيفتحها بحجم أكبر ساعات — نثبّتها كبسولة أكتر من مرة لحد ما تظبط */
-        pipResize(PIP_SMALL);
-        [80, 250, 600, 1200].forEach(function(t){
-          setTimeout(function(){ if(pipDoc && !pipOpen) pipResize(PIP_SMALL); }, t);
-        });
+        /* كروم بيفتحها بحجم أكبر ساعات — نثبّتها كبسولة لحد ما تظبط */
+        pipResizeRetry(PIP_SMALL, false);
         pipPaintQuote(); pipPaint();
         if(pipTimer){ try{ clearInterval(pipTimer); }catch(e){} }
         pipTimer = pipWin.setInterval(tick, 1000);
